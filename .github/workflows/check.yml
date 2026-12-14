@@ -1,0 +1,37 @@
+name: Проверка дат Cavea
+
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"   # примерно каждые 10 минут
+  workflow_dispatch:            # кнопка ручного запуска (тест)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cavea-check
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - run: python check.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEST: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Сохранить состояние
+        run: |
+          git add state.json
+          git diff --cached --quiet && exit 0
+          git config user.name "cavea-bot"
+          git config user.email "cavea-bot@users.noreply.github.com"
+          git commit -m "update state"
+          git push
