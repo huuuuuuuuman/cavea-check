@@ -3,7 +3,12 @@ name: Проверка дат Cavea
 on:
   schedule:
     - cron: "3-59/10 * * * *"   # примерно каждые 10 минут
-  workflow_dispatch:            # кнопка ручного запуска (тест)
+  workflow_dispatch:            # ручной запуск и внешний планировщик
+    inputs:
+      test:
+        description: "Прислать тестовое сообщение"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -26,7 +31,7 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          TEST: ${{ github.event_name == 'workflow_dispatch' }}
+          TEST: ${{ inputs.test }}
       - name: Сохранить состояние
         run: |
           git add state.json
